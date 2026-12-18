@@ -212,10 +212,10 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:8px 0 25px}
 const KEY='gc_chronicle_analyzer_v2';
 const $=id=>document.getElementById(id);
 const tours = [
-  { name: 'トイツアー 🐭', start: 1, end: 4 },
-  { name: 'フードツアー 🐸', start: 5, end: 8 },
-  { name: 'ミュージックツアー 🎵', start: 9, end: 12 },
-  { name: 'ライドツアー 🐔', start: 13, end: 16 }
+  { name: 'トイツアー 🐭', min: 1, max: 4 },
+  { name: 'フードツアー 🐸', min: 5, max: 8 },
+  { name: 'ミュージックツアー 🎵', min: 9, max: 12 },
+  { name: 'ライドツアー 🐔', min: 13, max: 16 }
 ];
 let records=[];
 let editingId=null;
@@ -230,7 +230,9 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function esc(s){
  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function tourFor(n){return tours.find(t=>n>=t.min&&n<=t.max)}
+function tourFor(n){
+ return tours.find(t=>n>=t.min&&n<=t.max);
+}
 function load(){
  try{
   const d=JSON.parse(localStorage.getItem(KEY)||'[]');
@@ -258,7 +260,7 @@ function initStations(){
 }
 function updateTour(){
  const t=tourFor(Number($('station').value));
- $('tour').value=t?`${t.name}（${t.alias}）`:'';
+ $('tour').value=t?t.name:'';
 }
 function renderDashboard(data){
  const jp=countJp(data);
