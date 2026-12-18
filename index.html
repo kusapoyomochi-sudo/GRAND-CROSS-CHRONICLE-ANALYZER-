@@ -1,0 +1,507 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>GRAND CROSS CHRONICLE ANALYZER</title>
+<style>
+:root{--bg:#101827;--panel:#1b293b;--panel2:#24364c;--text:#f3f6fb;--muted:#aab8ca;--line:#34465c;--gold:#f4c65e;--blue:#69b9ff;--green:#65d6a0;--red:#ff8585}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+header{padding:24px 16px 18px;background:linear-gradient(135deg,#172a43,#253b58);border-bottom:1px solid var(--line)}
+header h1{font-size:21px;margin:0 0 6px}
+header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:1000px;margin:auto;padding:14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+h2{font-size:16px;margin:0 0 13px}
+h3{font-size:14px;margin:15px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{background:var(--panel2);padding:12px;border-radius:10px}
+.stat small{display:block;color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:23px;margin-top:3px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;background:#101b2a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--blue)}
+.field{margin-bottom:11px}
+button{border:0;border-radius:9px;padding:11px 13px;background:var(--blue);color:#071523;font-weight:700;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#6a3038;color:#fff}
+button.gold{background:var(--gold);color:#251b05}
+button:active{transform:scale(.98)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.quickstations{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.quickstations button{padding:8px 2px;font-size:12px}
+.hint{color:var(--muted);font-size:11px;line-height:1.6}
+.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--panel2);font-size:11px;color:var(--muted)}
+.green{color:var(--green)}.red{color:var(--red)}.goldtext{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+.record{padding:11px 0;border-bottom:1px solid var(--line)}
+.record:last-child{border-bottom:0}
+.recordtop{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.recordtitle{font-weight:700;font-size:13px}
+.recordmeta{font-size:11px;color:var(--muted);margin-top:5px}
+.recordbuttons{display:flex;gap:6px;margin-top:8px}
+.recordbuttons button{padding:6px 10px;font-size:11px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dayname,.day{min-width:0;text-align:center;padding:6px 1px;font-size:11px}
+.dayname{color:var(--muted)}
+.day{background:var(--panel2);border-radius:7px;min-height:53px}
+.day b{display:block;font-size:12px}
+.day span{display:block;font-size:9px;margin-top:3px;color:var(--muted)}
+.day.jpday{outline:1px solid var(--gold)}
+canvas{width:100%;height:220px;display:block}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:18px}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:10px;padding:8px 0 25px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>GRAND CROSS CHRONICLE ANALYZER</h1>
+<p>16 STATIONS · JPC & JP RECORD</p>
+</header>
+<main>
+
+<section class="panel">
+<h2>現在の記録状況</h2>
+<div class="stats">
+<div class="stat"><small>JPC記録数</small><strong id="totalJpc">0</strong></div>
+<div class="stat"><small>JP獲得回数</small><strong id="totalJp">0</strong></div>
+<div class="stat"><small>JP成功率</small><strong id="successRate">0%</strong></div>
+<div class="stat"><small>獲得メダル合計</small><strong id="totalMedals">0</strong></div>
+</div>
+<p class="hint">※成功率＝JP獲得回数 ÷ JPC記録数。期間フィルターを適用すると集計も切り替わります。</p>
+</section>
+
+<section class="panel">
+<h2 id="formTitle">JPCを記録する</h2>
+<form id="recordForm">
+<div class="grid">
+<div class="field">
+<label for="date">日付</label>
+<input type="date" id="date" required>
+</div>
+<div class="field">
+<label for="station">ステーション</label>
+<select id="station" required></select>
+</div>
+<div class="field">
+<label>ツアー（自動判定）</label>
+<input id="tour" readonly>
+</div>
+<div class="field">
+<label for="jpcType">JPCの種類</label>
+<select id="jpcType">
+<option value="通常JPC">通常JPC</option>
+<option value="SPJPC">SPJPC</option>
+</select>
+</div>
+<div class="field">
+<label for="result">JPCの結果</label>
+<select id="result">
+<option value="失敗">JP失敗</option>
+<option value="成功">JP獲得！</option>
+</select>
+</div>
+<div class="field" id="jpTypeField">
+<label for="jpType">獲得JPの種類</label>
+<select id="jpType">
+<option value="GOLD">GOLD</option>
+<option value="SILVER">SILVER</option>
+</select>
+</div>
+<div class="field" id="medalsField">
+<label for="medals">獲得枚数（任意）</label>
+<input type="number" id="medals" min="0" placeholder="例：2500">
+</div>
+<div class="field">
+<label for="memo">メモ（任意）</label>
+<input id="memo" maxlength="100" placeholder="気づいたことなど">
+</div>
+</div>
+<p class="hint">ステーションを選ぶとツアーが自動で表示されます。JPに失敗した場合も必ず記録してね。</p>
+<div class="actions">
+<button type="submit" id="saveButton">記録する</button>
+<button type="button" class="secondary hidden" id="cancelEdit">編集をキャンセル</button>
+</div>
+</form>
+</section>
+
+<section class="panel">
+<h2>ステーション別ランキング</h2>
+<p class="hint">JPC回数が多い順。JP成功率や獲得回数も確認できます。</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>順位</th><th>ステ</th><th>ツアー</th><th>JPC</th><th>JP</th><th>成功率</th></tr></thead>
+<tbody id="stationRanking"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>ツアー別分析</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>ツアー</th><th>JPC</th><th>JP獲得</th><th>成功率</th></tr></thead>
+<tbody id="tourStats"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>JPC種類別分析</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>種類</th><th>回数</th><th>JP獲得</th><th>成功率</th></tr></thead>
+<tbody id="jpcStats"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>JP種類別分析</h2>
+<div class="stats">
+<div class="stat"><small>GOLD獲得</small><strong id="goldCount">0</strong></div>
+<div class="stat"><small>SILVER獲得</small><strong id="silverCount">0</strong></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>期間指定検索</h2>
+<div class="grid">
+<div class="field"><label for="fromDate">開始日</label><input type="date" id="fromDate"></div>
+<div class="field"><label for="toDate">終了日</label><input type="date" id="toDate"></div>
+</div>
+<div class="actions">
+<button id="applyFilter">期間を適用</button>
+<button class="secondary" id="clearFilter">全期間</button>
+</div>
+<p class="hint" id="filterLabel">集計対象：全期間</p>
+</section>
+
+<section class="panel">
+<div class="recordtop">
+<h2 style="margin:0">月間カレンダー</h2>
+<div class="actions" style="flex:0 0 auto">
+<button class="secondary" id="prevMonth">‹</button>
+<button class="secondary" id="nextMonth">›</button>
+</div>
+</div>
+<h3 id="calendarTitle"></h3>
+<div class="calendar" id="calendar"></div>
+<p class="hint">数字はその日のJPC回数。JPを獲得した日は金色の枠で表示。</p>
+</section>
+
+<section class="panel">
+<h2>JPC・JP推移グラフ</h2>
+<canvas id="trendChart" width="900" height="260"></canvas>
+<p class="hint">日ごとのJPC回数とJP獲得回数を表示します。</p>
+</section>
+
+<section class="panel">
+<h2>記録履歴</h2>
+<div class="field">
+<label for="historyStation">ステーションで絞り込み</label>
+<select id="historyStation">
+<option value="all">全ステーション</option>
+</select>
+</div>
+<div id="history"></div>
+</section>
+
+<section class="panel">
+<h2>データ管理</h2>
+<div class="actions">
+<button class="gold" id="exportCsv">CSV出力</button>
+<button class="secondary" id="backup">バックアップ</button>
+<button class="secondary" id="restoreButton">復元</button>
+</div>
+<input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+<p class="hint" id="backupInfo">バックアップを作成すると日時が表示されます。</p>
+<p class="hint">バックアップはスマホの外にも保存しておくのがおすすめです。ブラウザのデータ削除や機種変更に備えてね。</p>
+</section>
+
+<footer>GRAND CROSS CHRONICLE ANALYZER</footer>
+</main>
+
+<script>
+const KEY='gc_chronicle_analyzer_v1';
+const $=id=>document.getElementById(id);
+const tours=[
+ {name:'トイツアー',alias:'ねずみ',min:1,max:4},
+ {name:'フードツアー',alias:'かえる',min:5,max:8},
+ {name:'ミュージックツアー',alias:'音楽',min:9,max:12},
+ {name:'ライドツアー',alias:'にわとり',min:13,max:16}
+];
+let records=[];
+let editingId=null;
+let filter={from:'',to:''};
+let calendarDate=new Date();
+
+function today(){
+ const d=new Date();
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function tourFor(n){return tours.find(t=>n>=t.min&&n<=t.max)}
+function load(){
+ try{
+  const d=JSON.parse(localStorage.getItem(KEY)||'[]');
+  records=Array.isArray(d)?d:[];
+ }catch(e){records=[]}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(records))}
+function sorted(list){return [...list].sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)))}
+function getFiltered(){
+ return records.filter(r=>(!filter.from||r.date>=filter.from)&&(!filter.to||r.date<=filter.to));
+}
+function rate(n,d){return d?`${(n/d*100).toFixed(1)}%`:'—'}
+function sum(arr,key){return arr.reduce((a,r)=>a+(Number(r[key])||0),0)}
+function countJp(arr){return arr.filter(r=>r.result==='成功').length}
+function showResultFields(){
+ const success=$('result').value==='成功';
+ $('jpTypeField').classList.toggle('hidden',!success);
+ $('medalsField').classList.toggle('hidden',!success);
+}
+function initStations(){
+ $('station').innerHTML=Array.from({length:16},(_,i)=>`<option value="${i+1}">ステーション ${i+1}</option>`).join('');
+ $('historyStation').innerHTML='<option value="all">全ステーション</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">ステーション ${i+1}</option>`).join('');
+ updateTour();
+}
+function updateTour(){
+ const t=tourFor(Number($('station').value));
+ $('tour').value=t?`${t.name}（${t.alias}）`:'';
+}
+function renderDashboard(data){
+ const jp=countJp(data);
+ $('totalJpc').textContent=data.length;
+ $('totalJp').textContent=jp;
+ $('successRate').textContent=rate(jp,data.length);
+ $('totalMedals').textContent=sum(data,'medals').toLocaleString();
+ $('goldCount').textContent=data.filter(r=>r.result==='成功'&&r.jpType==='GOLD').length;
+ $('silverCount').textContent=data.filter(r=>r.result==='成功'&&r.jpType==='SILVER').length;
+}
+function renderStationRanking(data){
+ const stats=Array.from({length:16},(_,i)=>{
+  const n=i+1,rs=data.filter(r=>Number(r.station)===n),jp=countJp(rs);
+  return {n,rs,jp,t:tourFor(n)};
+ }).sort((a,b)=>b.rs.length-a.rs.length||a.n-b.n);
+ $('stationRanking').innerHTML=stats.map((s,i)=>`<tr>
+ <td>${i+1}</td><td><b>${s.n}</b></td><td>${s.t.name}</td>
+ <td>${s.rs.length}</td><td>${s.jp}</td><td>${rate(s.jp,s.rs.length)}</td></tr>`).join('');
+}
+function renderTourStats(data){
+ $('tourStats').innerHTML=tours.map(t=>{
+  const rs=data.filter(r=>Number(r.station)>=t.min&&Number(r.station)<=t.max);
+  const jp=countJp(rs);
+  return `<tr><td>${t.name}</td><td>${rs.length}</td><td>${jp}</td><td>${rate(jp,rs.length)}</td></tr>`;
+ }).join('');
+}
+function renderJpcStats(data){
+ const types=['通常JPC','SPJPC'];
+ $('jpcStats').innerHTML=types.map(type=>{
+  const rs=data.filter(r=>r.jpcType===type),jp=countJp(rs);
+  return `<tr><td>${type}</td><td>${rs.length}</td><td>${jp}</td><td>${rate(jp,rs.length)}</td></tr>`;
+ }).join('');
+}
+function renderCalendar(data){
+ const y=calendarDate.getFullYear(),m=calendarDate.getMonth();
+ $('calendarTitle').textContent=`${y}年${m+1}月`;
+ const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+ let html=['日','月','火','水','木','金','土'].map(x=>`<div class="dayname">${x}</div>`).join('');
+ for(let i=0;i<first;i++)html+='<div></div>';
+ for(let d=1;d<=last;d++){
+  const date=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const rs=data.filter(r=>r.date===date),jp=countJp(rs);
+  html+=`<div class="day ${jp?'jpday':''}"><b>${d}</b><span>${rs.length?`JPC ${rs.length}`:' '}</span>${jp?`<span class="goldtext">JP ${jp}</span>`:''}</div>`;
+ }
+ $('calendar').innerHTML=html;
+}
+function renderChart(data){
+ const c=$('trendChart'),ctx=c.getContext('2d');
+ const w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);
+ const byDate={};
+ data.forEach(r=>{
+  if(!byDate[r.date])byDate[r.date]={jpc:0,jp:0};
+  byDate[r.date].jpc++;
+  if(r.result==='成功')byDate[r.date].jp++;
+ });
+ const days=Object.keys(byDate).sort().slice(-20);
+ if(!days.length){
+  ctx.fillStyle='#aab8ca';ctx.font='16px sans-serif';ctx.fillText('記録がありません',20,40);return;
+ }
+ const max=Math.max(1,...days.map(d=>byDate[d].jpc));
+ const left=45,right=15,top=20,bottom=42,chartH=h-top-bottom,chartW=w-left-right;
+ ctx.strokeStyle='#34465c';ctx.fillStyle='#aab8ca';ctx.font='12px sans-serif';
+ for(let i=0;i<=4;i++){
+  const y=top+chartH*i/4;
+  ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();
+  ctx.fillText(String(Math.round(max*(4-i)/4)),8,y+4);
+ }
+ const x=i=>left+(days.length===1?chartW/2:i*chartW/(days.length-1));
+ const y=v=>top+chartH-(v/max)*chartH;
+ function line(key,color){
+  ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
+  days.forEach((d,i)=>i?ctx.lineTo(x(i),y(byDate[d][key])):ctx.moveTo(x(i),y(byDate[d][key])));
+  ctx.stroke();
+  days.forEach((d,i)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(i),y(byDate[d][key]),4,0,Math.PI*2);ctx.fill()});
+ }
+ line('jpc','#69b9ff');line('jp','#f4c65e');
+ days.forEach((d,i)=>{
+  if(days.length<=10||i%2===0){ctx.fillStyle='#aab8ca';ctx.font='10px sans-serif';ctx.fillText(d.slice(5),x(i)-14,h-15)}
+ });
+ ctx.fillStyle='#69b9ff';ctx.fillRect(w-170,8,10,10);ctx.fillStyle='#aab8ca';ctx.fillText('JPC',w-155,17);
+ ctx.fillStyle='#f4c65e';ctx.fillRect(w-95,8,10,10);ctx.fillStyle='#aab8ca';ctx.fillText('JP',w-80,17);
+}
+function renderHistory(data){
+ const station=$('historyStation').value;
+ const list=sorted(data.filter(r=>station==='all'||Number(r.station)===Number(station)));
+ if(!list.length){$('history').innerHTML='<div class="empty">該当する記録はありません</div>';return}
+ $('history').innerHTML=list.map(r=>{
+  const t=tourFor(Number(r.station));
+  const result=r.result==='成功'?`<span class="goldtext">JP成功：${esc(r.jpType)}</span>`:'<span class="red">JP失敗</span>';
+  return `<div class="record">
+   <div class="recordtop"><div class="recordtitle">${esc(r.date)}　ステーション${r.station}　${t.name}</div><span class="pill">${esc(r.jpcType)}</span></div>
+   <div class="recordmeta">${result}${r.medals?` ／ ${Number(r.medals).toLocaleString()}枚`:''}${r.memo?` ／ ${esc(r.memo)}`:''}</div>
+   <div class="recordbuttons"><button class="secondary" onclick="editRecord('${r.id}')">編集</button><button class="danger" onclick="deleteRecord('${r.id}')">削除</button></div>
+  </div>`;
+ }).join('');
+}
+function render(){
+ const data=getFiltered();
+ renderDashboard(data);
+ renderStationRanking(data);
+ renderTourStats(data);
+ renderJpcStats(data);
+ renderCalendar(data);
+ renderChart(data);
+ renderHistory(data);
+ $('filterLabel').textContent=filter.from||filter.to?`集計対象：${filter.from||'最初'} ～ ${filter.to||'最新'}`:'集計対象：全期間';
+}
+function resetForm(){
+ editingId=null;
+ $('recordForm').reset();
+ $('date').value=today();
+ $('station').value='1';
+ updateTour();
+ $('formTitle').textContent='JPCを記録する';
+ $('saveButton').textContent='記録する';
+ $('cancelEdit').classList.add('hidden');
+ showResultFields();
+}
+$('recordForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const station=Number($('station').value);
+ const result=$('result').value;
+ const rec={
+  id:editingId||uid(),
+  date:$('date').value,
+  station,
+  tour:tourFor(station).name,
+  jpcType:$('jpcType').value,
+  result,
+  jpType:result==='成功'?$('jpType').value:'',
+  medals:result==='成功'?Number($('medals').value||0):0,
+  memo:$('memo').value.trim(),
+  createdAt:editingId?(records.find(r=>r.id===editingId)?.createdAt||new Date().toISOString()):new Date().toISOString()
+ };
+ if(editingId){
+  records=records.map(r=>r.id===editingId?rec:r);
+ }else records.push(rec);
+ save();resetForm();render();
+});
+function editRecord(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ editingId=id;
+ $('date').value=r.date;
+ $('station').value=r.station;
+ updateTour();
+ $('jpcType').value=r.jpcType;
+ $('result').value=r.result;
+ $('jpType').value=r.jpType||'GOLD';
+ $('medals').value=r.medals||'';
+ $('memo').value=r.memo||'';
+ $('formTitle').textContent='記録を編集する';
+ $('saveButton').textContent='変更を保存';
+ $('cancelEdit').classList.remove('hidden');
+ showResultFields();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteRecord(id){
+ if(!confirm('この記録を削除しますか？'))return;
+ records=records.filter(r=>r.id!==id);
+ save();render();
+}
+$('cancelEdit').addEventListener('click',resetForm);
+$('station').addEventListener('change',updateTour);
+$('result').addEventListener('change',showResultFields);
+$('historyStation').addEventListener('change',render);
+$('applyFilter').addEventListener('click',()=>{
+ const from=$('fromDate').value,to=$('toDate').value;
+ if(from&&to&&from>to){alert('開始日は終了日より前にしてください');return}
+ filter={from,to};render();
+});
+$('clearFilter').addEventListener('click',()=>{
+ filter={from:'',to:''};$('fromDate').value='';$('toDate').value='';render();
+});
+$('prevMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar(getFiltered())});
+$('nextMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar(getFiltered())});
+$('exportCsv').addEventListener('click',()=>{
+ const rows=[['日付','ステーション','ツアー','JPC種類','結果','JP種類','獲得枚数','メモ'],
+ ...sorted(getFiltered()).map(r=>[r.date,r.station,tourFor(Number(r.station)).name,r.jpcType,r.result,r.jpType,r.medals,r.memo])];
+ const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+ downloadBlob(blob,`gc_records_${today()}.csv`);
+});
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+$('backup').addEventListener('click',()=>{
+ const payload={app:'GRAND CROSS CHRONICLE ANALYZER',version:1,exportedAt:new Date().toISOString(),records};
+ downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`gc_backup_${today()}.json`);
+ $('backupInfo').textContent=`最終バックアップ作成：${new Date().toLocaleString('ja-JP')}`;
+});
+$('restoreButton').addEventListener('click',()=>$('restoreFile').click());
+$('restoreFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const obj=JSON.parse(await file.text());
+  const incoming=Array.isArray(obj)?obj:obj.records;
+  if(!Array.isArray(incoming))throw new Error('recordsが見つかりません');
+  const mode=prompt('復元方法を選んでください。\n1：現在のデータに追加\n2：現在のデータを置き換え');
+  if(mode!=='1'&&mode!=='2')return;
+  const clean=incoming.filter(r=>r&&r.date&&Number(r.station)>=1&&Number(r.station)<=16&&['成功','失敗'].includes(r.result)).map(r=>{
+   const n=Number(r.station);
+   return {...r,id:String(r.id||uid()),station:n,tour:tourFor(n).name,jpcType:r.jpcType||'通常JPC',jpType:r.result==='成功'?(r.jpType||'GOLD'):'',medals:Number(r.medals)||0,memo:r.memo||'',createdAt:r.createdAt||''};
+  });
+  if(mode==='2')records=clean;
+  else{
+   const ids=new Set(records.map(r=>r.id));
+   clean.forEach(r=>{if(ids.has(r.id))r.id=uid();records.push(r)});
+  }
+  save();render();alert(`${clean.length}件のデータを復元しました`);
+ }catch(err){alert('復元できませんでした。バックアップファイルを確認してください。')}
+ e.target.value='';
+});
+load();
+initStations();
+$('date').value=today();
+showResultFields();
+render();
+</script>
+</body>
+</html>
